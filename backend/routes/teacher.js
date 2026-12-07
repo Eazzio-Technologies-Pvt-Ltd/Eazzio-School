@@ -140,7 +140,7 @@ router.get('/my-classes', async (req, res) => {
 
 // POST /api/teacher/attendance
 router.post('/attendance', async (req, res) => {
-  const { date, records } = req.body;
+  const { courseId: requestedCourseId, date, records } = req.body;
   const schoolId = req.user.schoolId;
   const teacherId = req.user.userId;
 
@@ -149,14 +149,61 @@ router.post('/attendance', async (req, res) => {
   }
 
   try {
-    const teacherProfile = await prisma.teacher.findUnique({ 
+    const teacherProfile = await prisma.teacher.findUnique({
       where: { id: teacherId },
-      include: { assignedCourse: true }
+      include: {
+        assignedCourse: true,
+        courseSubjects: true,
+      },
     });
-    if (!teacherProfile?.assignedCourse) {
-      return res.status(403).json({ success: false, error: 'You are not assigned to a class' });
+
+    if (!teacherProfile) {
+      return res.status(404).json({ success: false, error: 'Teacher profile not found' });
     }
-    const courseId = teacherProfile.assignedCourse.id;
+
+    let courseId;
+    if (requestedCourseId !== undefined && requestedCourseId !== null) {
+      const parsedCourseId = Number(requestedCourseId);
+      if (!Number.isInteger(parsedCourseId) || parsedCourseId <= 0) {
+        return res.status(400).json({ success: false, error: 'Invalid courseId' });
+      }
+      const isHomeroom = teacherProfile.assignedCourse?.id === parsedCourseId;
+      const isSubjectTeacher = teacherProfile.courseSubjects?.some(
+        (cs) => cs.courseId === parsedCourseId
+      );
+      if (!isHomeroom && !isSubjectTeacher) {
+        return res.status(403).json({
+          success: false,
+          error: 'You are not authorized to mark attendance for this class',
+        });
+      }
+      courseId = parsedCourseId;
+    } else {
+      if (!teacherProfile.assignedCourse) {
+        return res.status(403).json({ success: false, error: 'You are not assigned to a class' });
+      }
+      courseId = teacherProfile.assignedCourse.id;
+    }
+
+    // Validate all submitted studentIds belong to the authorized courseId and schoolId (SEC-01)
+    const studentIds = records
+      .map((r) => parseInt(r.studentId, 10))
+      .filter((id) => Number.isInteger(id) && id > 0);
+    if (studentIds.length !== records.length) {
+      return res.status(400).json({ success: false, error: 'Invalid studentId in attendance records' });
+    }
+    const validStudents = await prisma.student.findMany({
+      where: { id: { in: studentIds }, schoolId, courseId },
+      select: { id: true },
+    });
+    const validStudentSet = new Set(validStudents.map((s) => s.id));
+    const unauthorizedStudent = studentIds.find((id) => !validStudentSet.has(id));
+    if (unauthorizedStudent !== undefined) {
+      return res.status(403).json({
+        success: false,
+        error: `Student ${unauthorizedStudent} does not belong to this class`,
+      });
+    }
 
     // Normalize date to start of UTC day (midnight) to fit unique constraint
     const parsedDate = new Date(date);
