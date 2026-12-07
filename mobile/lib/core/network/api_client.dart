@@ -35,8 +35,8 @@ class ApiClient {
     dio = Dio(
       BaseOptions(
         baseUrl: AppConfig.baseUrl,
-        connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 15),
+        connectTimeout: const Duration(seconds: 45),
+        receiveTimeout: const Duration(seconds: 45),
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
@@ -71,7 +71,7 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401 || e.response?.statusCode == 403) {
+          if (e.response?.statusCode == 401) {
             // Do not trigger global session logout if the error came from the login form itself
             if (e.requestOptions.path != '/auth/login') {
               await _storageService.clearAuth();

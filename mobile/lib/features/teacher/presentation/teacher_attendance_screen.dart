@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:dio/dio.dart';
 import '../../../core/network/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,20 +102,35 @@ class _TeacherAttendanceScreenState
         );
       }
     } catch (e) {
-      // Offline fallback: save draft in local SQLite
-      await LocalDatabaseService.insertAttendanceDraft(
-        courseId: _selectedClass!.courseId,
-        courseName: _selectedClass!.displayName,
-        date: dateStr,
-        records: records,
-      );
+      final isNetworkError = e is DioException &&
+          (e.type == DioExceptionType.connectionError ||
+              e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.sendTimeout ||
+              e.type == DioExceptionType.receiveTimeout);
 
-      if (mounted) {
+      if (isNetworkError) {
+        // Offline fallback: save draft in local storage
+        await LocalDatabaseService.insertAttendanceDraft(
+          courseId: _selectedClass!.courseId,
+          courseName: _selectedClass!.displayName,
+          date: dateStr,
+          records: records,
+        );
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: AppTheme.warningAmber,
+              content: Text(
+                  'Network unavailable. Draft saved locally to offline queue.'),
+            ),
+          );
+        }
+      } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: AppTheme.warningAmber,
-            content: Text(
-                'Network unavailable. Draft saved locally to offline queue.'),
+          SnackBar(
+            backgroundColor: AppTheme.errorRed,
+            content: Text(ApiClient.parseError(e)),
           ),
         );
       }
@@ -153,7 +169,7 @@ class _TeacherAttendanceScreenState
             children: [
               Icon(Icons.cloud_off, color: AppTheme.warningAmber),
               SizedBox(width: 8),
-              Text('Offline Attendance Drafts'),
+              Expanded(child: Text('Offline Attendance Drafts')),
             ],
           ),
           content: drafts.isEmpty
@@ -279,19 +295,23 @@ class _TeacherAttendanceScreenState
         data: (classes) {
           if (classes.isEmpty) {
             return Center(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.class_outlined,
-                        size: 48, color: AppTheme.textMuted.withValues(alpha: 0.5)),
+                        size: 48,
+                        color: AppTheme.textMuted.withValues(alpha: 0.5)),
                     const SizedBox(height: 12),
-                    Text('No assigned classes found.',
-                        style: GoogleFonts.inter(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.textMuted)),
+                    Text(
+                      'No assigned classes found.',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textMuted),
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       'You do not have any homeroom or course subject classes assigned yet.',
@@ -314,7 +334,9 @@ class _TeacherAttendanceScreenState
             );
           }
 
-          _selectedClass ??= classes.first;
+          if (_selectedClass == null || !classes.contains(_selectedClass)) {
+            _selectedClass = classes.first;
+          }
           final students = _selectedClass!.students;
 
           return Column(
