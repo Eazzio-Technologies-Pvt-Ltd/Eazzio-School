@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/storage/secure_storage_service.dart';
 import '../data/auth_repository.dart';
 import '../models/auth_user.dart';
@@ -59,11 +60,27 @@ class AuthState {
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _repo;
   final SecureStorageService _storage;
+  final ApiClient _apiClient;
 
-  AuthNotifier(this._repo, this._storage, ApiClient apiClient)
+  AuthNotifier(this._repo, this._storage, this._apiClient)
       : super(const AuthState()) {
-    apiClient.onUnauthorized = handleSessionExpired;
+    _apiClient.onUnauthorized = handleSessionExpired;
+    NotificationService.onTokenUpdated = (token) {
+      if (state.status == AuthStatus.authenticated) {
+        _registerFcmToken(token);
+      }
+    };
     checkSession();
+  }
+
+  Future<void> _registerFcmToken([String? token]) async {
+    final fcmToken = token ?? NotificationService.currentToken;
+    if (fcmToken == null || fcmToken.isEmpty) return;
+    try {
+      await _apiClient.dio.post('/auth/register-fcm-token', data: {
+        'token': fcmToken,
+      });
+    } catch (_) {}
   }
 
   Future<void> checkSession() async {
@@ -80,6 +97,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         selectedPortal:
             user.role == UserRole.teacher ? UserRole.teacher : UserRole.student,
       );
+      _registerFcmToken();
     } else {
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
@@ -133,6 +151,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         user: res.user,
         errorMessage: null,
       );
+      _registerFcmToken();
       return true;
     } else {
       state = state.copyWith(

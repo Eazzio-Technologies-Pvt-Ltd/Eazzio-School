@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eazzio_school/core/theme/app_theme.dart';
 import 'package:eazzio_school/core/theme/app_icons.dart';
 import 'student_dashboard_screen.dart';
@@ -19,18 +20,17 @@ import 'student_profile_screen.dart';
 /// - Index 4: [StudentFeesScreen] (Invoices, receipts, and Razorpay payments)
 /// - Index 5: [StudentResultsScreen] (Exam results and upcoming schedules)
 /// - Index 6: [StudentProfileScreen] (Personal records, password management, and logout)
-class StudentMainScreen extends StatefulWidget {
+final studentTabIndexProvider = StateProvider<int>((ref) => 0);
+
+class StudentMainScreen extends ConsumerStatefulWidget {
   /// Creates a new [StudentMainScreen] instance.
   const StudentMainScreen({super.key});
 
   @override
-  State<StudentMainScreen> createState() => _StudentMainScreenState();
+  ConsumerState<StudentMainScreen> createState() => _StudentMainScreenState();
 }
 
-class _StudentMainScreenState extends State<StudentMainScreen> {
-  /// Active tab index corresponding to the selected [NavigationBar] item.
-  int _currentIndex = 0;
-
+class _StudentMainScreenState extends ConsumerState<StudentMainScreen> {
   /// Ordered view list kept alive within the [IndexedStack].
   final List<Widget> _screens = const [
     StudentDashboardScreen(),
@@ -44,20 +44,19 @@ class _StudentMainScreenState extends State<StudentMainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentIndex = ref.watch(studentTabIndexProvider);
     return Scaffold(
       body: IndexedStack(
-        index: _currentIndex,
+        index: currentIndex,
         children: _screens,
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
+        selectedIndex: currentIndex,
         height: 64,
         indicatorColor: AppTheme.studentAccent.withValues(alpha: 0.15),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          ref.read(studentTabIndexProvider.notifier).state = index;
         },
         destinations: [
           NavigationDestination(

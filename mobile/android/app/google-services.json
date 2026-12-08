@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "873397297760",
+    "project_id": "eazzio-school",
+    "storage_bucket": "eazzio-school.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:873397297760:android:ebafb0d851228b65869905",
+        "android_client_info": {
+          "package_name": "com.eazzio.eazzio_school"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuPiMjRXMr5FUah6W0eanxkxWJTk8q7Xg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
