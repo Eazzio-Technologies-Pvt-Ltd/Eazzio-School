@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import prisma from '../prismaClient.js';
+import { authenticateJWT } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { loginSchema, subscriptionOrderSchema, registerSchoolSchema } from '../validators/schemas.js';
 import fs from 'fs';
@@ -114,6 +115,35 @@ router.post('/login', validate(loginSchema), async (req, res) => {
   }
 });
 
+// POST /api/auth/register-fcm-token
+router.post('/register-fcm-token', authenticateJWT, async (req, res) => {
+  const { token } = req.body;
+  if (!token || typeof token !== 'string' || token.trim().length < 20) {
+    return res.status(400).json({ success: false, error: 'Valid FCM token is required' });
+  }
+
+  try {
+    await prisma.deviceToken.upsert({
+      where: { token: token.trim() },
+      update: {
+        userId: req.user.userId,
+        role: req.user.role,
+        schoolId: req.user.schoolId,
+      },
+      create: {
+        token: token.trim(),
+        userId: req.user.userId,
+        role: req.user.role,
+        schoolId: req.user.schoolId,
+      },
+    });
+    return res.json({ success: true, message: 'FCM token registered' });
+  } catch (err) {
+    console.error('Error registering FCM token:', err);
+    return res.status(500).json({ success: false, error: 'Failed to register FCM token' });
+  }
+});
+
 // POST /api/auth/change-password
 router.post('/change-password', async (req, res) => {
   const { tempToken, newPassword } = req.body;
@@ -186,7 +216,13 @@ router.post('/create-subscription-order', validate(subscriptionOrderSchema), asy
     const order = await instance.orders.create(options);
     if (!order) return res.status(500).json({ success: false, error: 'Failed to create order' });
 
-    return res.json({ success: true, data: order });
+    return res.json({ 
+      success: true, 
+      data: {
+        ...order,
+        key_id: process.env.RAZORPAY_KEY_ID
+      } 
+    });
   } catch (err) {
     console.error('Error generating Razorpay order:', err);
     return res.status(500).json({ success: false, error: 'Internal server error', details: err.message, stack: err.stack });
