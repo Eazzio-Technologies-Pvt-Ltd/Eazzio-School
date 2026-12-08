@@ -432,3 +432,15 @@ model ExamTimetableItem {
   @@index([examTimetableId])
 }
 
+model DeviceToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  role      String
+  schoolId  Int
+  updatedAt DateTime @updatedAt
+
+  @@index([schoolId, role])
+  @@index([userId, role])
+}
+
