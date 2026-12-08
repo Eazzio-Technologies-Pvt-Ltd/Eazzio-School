@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import { validate } from '../middleware/validate.js';
 import { noticeSchema } from '../validators/schemas.js';
+import { sendPushToTokens } from '../utils/fcm.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -70,6 +71,23 @@ router.post('/', upload.single('attachment'), validate(noticeSchema), async (req
     const notice = await prisma.notice.create({
       data: noticeData
     });
+
+    if (notice.status !== 'SCHEDULED') {
+      prisma.deviceToken
+        .findMany({
+          where: { schoolId: parseInt(schoolId, 10) },
+          select: { token: true },
+        })
+        .then((rows) => {
+          const tokens = rows.map((r) => r.token);
+          return sendPushToTokens(tokens, {
+            title: notice.title || 'New School Notice',
+            body: notice.content?.slice(0, 120) || 'Tap to view notice details.',
+            data: { type: 'notice', noticeId: notice.id },
+          });
+        })
+        .catch((err) => console.error('[FCM] Notice push error:', err.message));
+    }
 
     res.status(201).json({ success: true, data: notice });
   } catch (error) {
