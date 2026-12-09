@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:eazzio_school/core/theme/app_theme.dart';
@@ -46,18 +47,42 @@ class _StudentMainScreenState extends ConsumerState<StudentMainScreen> {
   Widget build(BuildContext context) {
     final currentIndex = ref.watch(studentTabIndexProvider);
     return Scaffold(
+      extendBody: false,
       body: IndexedStack(
         index: currentIndex,
         children: _screens,
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: currentIndex,
-        height: 64,
-        indicatorColor: AppTheme.studentAccent.withValues(alpha: 0.15),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        onDestinationSelected: (index) {
-          ref.read(studentTabIndexProvider.notifier).state = index;
-        },
+      bottomNavigationBar: ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.78),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: NavigationBar(
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              selectedIndex: currentIndex,
+              height: 66,
+              indicatorColor: AppTheme.studentAccent.withValues(alpha: 0.16),
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (index) {
+                ref.read(studentTabIndexProvider.notifier).state = index;
+              },
         destinations: [
           NavigationDestination(
             icon: AppIcons.render(AppIcons.studentPortal, size: 22),
@@ -145,6 +170,9 @@ class _StudentMainScreenState extends ConsumerState<StudentMainScreen> {
           ),
         ],
       ),
+    ),
+  ),
+),
     );
   }
 }

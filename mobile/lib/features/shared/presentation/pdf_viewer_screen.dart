@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:eazzio_school/core/widgets/skeleton_loader.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -96,7 +97,7 @@ class _PdfViewerScreenState extends State<PdfViewerScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(),
+                  SkeletonListLoader(itemCount: 4, itemHeight: 72),
                   SizedBox(height: 12),
                   Text('Loading PDF document...'),
                 ],

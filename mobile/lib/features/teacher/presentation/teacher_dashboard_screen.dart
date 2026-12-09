@@ -252,7 +252,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                 ],
 
-                // Courseroom Workspaces (Academic Sapphire Design)
+                // Classroom Workspaces (Academic Sapphire Design)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -268,7 +268,7 @@ class TeacherDashboardScreen extends ConsumerWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          'Courseroom Workspaces',
+                          'Classroom Workspaces',
                           style: GoogleFonts.plusJakartaSans(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -459,45 +459,33 @@ class TeacherDashboardScreen extends ConsumerWidget {
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: isOngoing
-                                    ? const Color(0xFF1E3A8A)
-                                    : const Color(0xFFEFF4FF),
+                                color: Colors.white.withValues(alpha: 0.75),
                                 borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isOngoing
+                                      ? AppTheme.teacherAccent
+                                      : const Color(0xFFE2E8F0),
+                                ),
                               ),
                               alignment: Alignment.center,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    'Period',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w600,
-                                      color: isOngoing
-                                          ? Colors.white.withValues(alpha: 0.8)
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                  Text(
-                                    r.period
-                                            .replaceAll(RegExp(r'[^0-9]'), '')
-                                            .isNotEmpty
-                                        ? r.period
-                                            .replaceAll(RegExp(r'[^0-9]'), '')
-                                        : r.period,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      height: 1.1,
-                                      color: isOngoing
-                                          ? Colors.white
-                                          : const Color(0xFF1E3A8A),
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                r.period
+                                        .replaceAll(RegExp(r'[^0-9]'), '')
+                                        .isNotEmpty
+                                    ? r.period
+                                        .replaceAll(RegExp(r'[^0-9]'), '')
+                                    : r.period,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                  height: 1.1,
+                                  color: isOngoing
+                                      ? AppTheme.teacherAccent
+                                      : const Color(0xFF0F172A),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),

@@ -97,13 +97,27 @@ class TeacherRoutineScreen extends ConsumerWidget {
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor:
-                              AppTheme.teacherAccent.withValues(alpha: 0.12),
-                          child: Text(item.period,
-                              style: GoogleFonts.inter(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.teacherAccent)),
+                        leading: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.75),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            item.period
+                                    .replaceAll(RegExp(r'[^0-9]'), '')
+                                    .isNotEmpty
+                                ? item.period.replaceAll(RegExp(r'[^0-9]'), '')
+                                : item.period,
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: AppTheme.teacherAccent,
+                            ),
+                          ),
                         ),
                         title: Text(item.subject,
                             style: GoogleFonts.inter(
