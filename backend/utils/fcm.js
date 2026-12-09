@@ -1,10 +1,8 @@
-import admin from 'firebase-admin';
-
-let initialized = false;
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 function ensureFirebaseInit() {
-  if (initialized || admin.apps.length > 0) {
-    initialized = true;
+  if (getApps().length > 0) {
     return true;
   }
 
@@ -15,10 +13,9 @@ function ensureFirebaseInit() {
 
   try {
     const serviceAccount = JSON.parse(rawJson);
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
+    initializeApp({
+      credential: cert(serviceAccount),
     });
-    initialized = true;
     return true;
   } catch (err) {
     console.error('[FCM] Failed to initialize firebase-admin:', err.message);
@@ -39,17 +36,20 @@ export async function sendPushToTokens(tokens, { title, body, data = {} }) {
   );
 
   try {
-    await admin.messaging().sendEachForMulticast({
+    const res = await getMessaging().sendEachForMulticast({
       tokens,
       notification: { title, body },
       data: stringData,
       android: {
         notification: {
-          channelId: 'eazzio_school_alerts_v3',
+          channelId: 'eazzio_school_alerts_v5',
           sound: 'default',
         },
       },
     });
+    if (res.failureCount > 0) {
+      console.error('[FCM] Partial failure:', res.responses.map((r) => r.error?.message).filter(Boolean));
+    }
   } catch (err) {
     console.error('[FCM] Push send failed:', err.message);
   }
