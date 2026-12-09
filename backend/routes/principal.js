@@ -1,6 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import prisma from '../prismaClient.js';
+import { sendPushToTokens } from '../utils/fcm.js';
 import { authenticateJWT, requirePrincipal } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import { createTeacherSchema, createClassSchema, createStudentSchema } from '../validators/schemas.js';
@@ -1216,6 +1217,21 @@ router.post('/notices', async (req, res) => {
         courseId: courseId ? parseInt(courseId) : null
       }
     });
+
+    prisma.deviceToken
+      .findMany({
+        where: { schoolId },
+        select: { token: true },
+      })
+      .then((rows) => {
+        const tokens = rows.map((r) => r.token);
+        return sendPushToTokens(tokens, {
+          title: newNotice.title || 'New School Notice',
+          body: newNotice.content?.slice(0, 120) || 'Tap to view notice details.',
+          data: { type: 'notice', noticeId: newNotice.id },
+        });
+      })
+      .catch((err) => console.error('[FCM] Principal notice push error:', err.message));
 
     return res.status(201).json({ message: 'Notice created successfully', notice: newNotice });
   } catch (err) {
