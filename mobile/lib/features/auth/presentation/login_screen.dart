@@ -429,7 +429,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
 
                   // Footer
                   Text(
-                    'v1.0.3 · Powered by Eazzio Technologies Pvt Ltd',
+                    'v1.0.1 · Powered by Eazzio Technologies Pvt Ltd',
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       color: Colors.black.withValues(alpha: 0.4),

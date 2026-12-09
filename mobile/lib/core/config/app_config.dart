@@ -47,5 +47,5 @@ class AppConfig {
   static const String appName = 'Eazzio-School';
 
   /// Semantic version string matching pubspec.yaml.
-  static const String appVersion = '1.0.0';
+  static const String appVersion = '1.0.1';
 }
