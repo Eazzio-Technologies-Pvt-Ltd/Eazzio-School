@@ -71,9 +71,22 @@ class ApiClient {
           return handler.next(options);
         },
         onError: (DioException e, handler) async {
-          if (e.response?.statusCode == 401) {
-            // Do not trigger global session logout if the error came from the login form itself
-            if (e.requestOptions.path != '/auth/login') {
+          final statusCode = e.response?.statusCode;
+          if (e.requestOptions.path != '/auth/login') {
+            bool shouldLogout = statusCode == 401;
+            if (statusCode == 403 && e.response?.data is Map<String, dynamic>) {
+              final data = e.response!.data as Map<String, dynamic>;
+              final msg = (data['error'] ?? data['message'] ?? '')
+                  .toString()
+                  .toLowerCase();
+              if (msg.contains('token') ||
+                  msg.contains('expired') ||
+                  msg.contains('jwt') ||
+                  msg.contains('unauthorized')) {
+                shouldLogout = true;
+              }
+            }
+            if (shouldLogout) {
               await _storageService.clearAuth();
               onUnauthorized?.call();
             }

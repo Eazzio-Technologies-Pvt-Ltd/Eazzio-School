@@ -24,12 +24,22 @@ final teacherNoticesProvider =
 /// - List of notices tagged by audience category (e.g. ALL, TEACHER).
 /// - Publication date formatting.
 /// - Attachment link handler opening external documents via [launchUrl].
-class TeacherNoticesScreen extends ConsumerWidget {
+class TeacherNoticesScreen extends ConsumerStatefulWidget {
+  final int? initialNoticeId;
+
   /// Constructs a [TeacherNoticesScreen].
-  const TeacherNoticesScreen({super.key});
+  const TeacherNoticesScreen({super.key, this.initialNoticeId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<TeacherNoticesScreen> createState() =>
+      _TeacherNoticesScreenState();
+}
+
+class _TeacherNoticesScreenState extends ConsumerState<TeacherNoticesScreen> {
+  bool _openedInitial = false;
+
+  @override
+  Widget build(BuildContext context) {
     final noticesAsync = ref.watch(teacherNoticesProvider);
 
     return Scaffold(
@@ -55,6 +65,35 @@ class TeacherNoticesScreen extends ConsumerWidget {
           ),
         ),
         data: (notices) {
+          if (!_openedInitial &&
+              widget.initialNoticeId != null &&
+              notices.isNotEmpty) {
+            final match = notices
+                .where((n) => n['id'] == widget.initialNoticeId)
+                .firstOrNull;
+            if (match != null) {
+              _openedInitial = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: Text(match['title']?.toString() ?? 'Notice'),
+                      content: SingleChildScrollView(
+                        child: Text(match['content']?.toString() ?? ''),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+              });
+            }
+          }
           if (notices.isEmpty) {
             return Center(
               child: Text(

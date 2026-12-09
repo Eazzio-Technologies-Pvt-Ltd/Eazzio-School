@@ -129,7 +129,8 @@ class StudentClassDetailsScreen extends ConsumerWidget {
               const SizedBox(height: 10),
 
               routineAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () =>
+                    const SkeletonListLoader(itemCount: 4, itemHeight: 72),
                 error: (err, _) => Text('Could not load subjects: $err'),
                 data: (routineMap) {
                   // Derive unique subjects and instructors from routine

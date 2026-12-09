@@ -6,7 +6,9 @@ import 'package:eazzio_school/features/auth/presentation/auth_controller.dart';
 import 'package:eazzio_school/features/auth/presentation/role_selection_screen.dart';
 import 'package:eazzio_school/features/auth/presentation/login_screen.dart';
 import 'package:eazzio_school/features/student/presentation/student_main_screen.dart';
+import 'package:eazzio_school/features/student/presentation/student_notices_screen.dart';
 import 'package:eazzio_school/features/teacher/presentation/teacher_main_screen.dart';
+import 'package:eazzio_school/features/teacher/presentation/teacher_notices_screen.dart';
 
 /// Declarative navigation and role-based route guards for Eazzio School.
 /// 
@@ -125,6 +127,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             return FadeTransition(opacity: animation, child: child);
           },
         ),
+        routes: [
+          GoRoute(
+            path: 'notices',
+            builder: (context, state) => StudentNoticesScreen(
+              initialNoticeId:
+                  int.tryParse(state.uri.queryParameters['noticeId'] ?? ''),
+            ),
+          ),
+        ],
       ),
       // Teacher Main Portal (bottom navigation: dashboard, classes, marks, attendance, notices)
       GoRoute(
@@ -136,6 +147,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             return FadeTransition(opacity: animation, child: child);
           },
         ),
+        routes: [
+          GoRoute(
+            path: 'notices',
+            builder: (context, state) => TeacherNoticesScreen(
+              initialNoticeId:
+                  int.tryParse(state.uri.queryParameters['noticeId'] ?? ''),
+            ),
+          ),
+        ],
       ),
     ],
   );

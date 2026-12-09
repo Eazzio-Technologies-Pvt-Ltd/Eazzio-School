@@ -26,12 +26,22 @@ final studentAllNoticesProvider =
 /// - Unread tracking: automatically marks loaded notices as seen in local storage via [NotificationService].
 /// - Quick attachment chip to view PDF files with [PdfViewerScreen].
 /// - Card tap navigation to [NoticeDetailsScreen] for full content display.
-class StudentNoticesScreen extends ConsumerWidget {
+class StudentNoticesScreen extends ConsumerStatefulWidget {
+  final int? initialNoticeId;
+
   /// Creates a [StudentNoticesScreen] instance.
-  const StudentNoticesScreen({super.key});
+  const StudentNoticesScreen({super.key, this.initialNoticeId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudentNoticesScreen> createState() =>
+      _StudentNoticesScreenState();
+}
+
+class _StudentNoticesScreenState extends ConsumerState<StudentNoticesScreen> {
+  bool _openedInitial = false;
+
+  @override
+  Widget build(BuildContext context) {
     final noticesAsync = ref.watch(studentAllNoticesProvider);
 
     return Scaffold(
@@ -57,6 +67,26 @@ class StudentNoticesScreen extends ConsumerWidget {
           ),
         ),
         data: (notices) {
+          if (!_openedInitial &&
+              widget.initialNoticeId != null &&
+              notices.isNotEmpty) {
+            final match = notices
+                .where((n) => n.id == widget.initialNoticeId)
+                .firstOrNull;
+            if (match != null) {
+              _openedInitial = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => NoticeDetailsScreen(notice: match),
+                    ),
+                  );
+                }
+              });
+            }
+          }
           if (notices.isNotEmpty) {
             NotificationService.markNoticesAsSeen(notices.map((n) => n.id).toList());
           }
